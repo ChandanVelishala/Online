@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Dashboard - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="nav">
+            <div class="nav-brand">Patient Portal</div>
+            <div class="nav-links">
+                <span id="welcomeText" style="color: var(--text-secondary);"></span>
+                <button onclick="logout()" class="btn btn-outline" style="padding: 0.6rem 1.5rem;">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="header">
+            <h1>My Health Dashboard</h1>
+            <p>Manage your appointments and view health records</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-4 mb-4">
+            <div class="stat-card">
+                <h3 id="appointmentCount">0</h3>
+                <p>Appointments</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="prescriptionCount">0</h3>
+                <p>Prescriptions</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="labTestCount">0</h3>
+                <p>Lab Tests</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="billCount">0</h3>
+                <p>Bills</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-4" style="flex-wrap: wrap;">
+            <button onclick="showTab('appointments')" class="btn btn-primary tab-btn">Appointments</button>
+            <button onclick="showTab('prescriptions')" class="btn btn-outline tab-btn">Prescriptions</button>
+            <button onclick="showTab('medications')" class="btn btn-outline tab-btn">Medications</button>
+            <button onclick="showTab('labTests')" class="btn btn-outline tab-btn">Lab Tests</button>
+            <button onclick="showTab('bills')" class="btn btn-outline tab-btn">Bills</button>
+        </div>
+
+        <!-- Appointments Tab -->
+        <div id="appointmentsTab" class="glass-card">
+            <div class="flex" style="justify-content: space-between; margin-bottom: 2rem;">
+                <h2 style="font-size: 1.8rem;">My Appointments</h2>
+                <button onclick="showBookAppointmentModal()" class="btn btn-success">+ Book Appointment</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Specialization</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Prescriptions Tab -->
+        <div id="prescriptionsTab" class="glass-card hidden">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">My Prescriptions</h2>
+
+            <div id="prescriptionsContainer">
+                <div class="spinner"></div>
+            </div>
+        </div>
+
+        <!-- Medications Tab -->
+        <div id="medicationsTab" class="glass-card hidden">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">My Medications</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Dosage</th>
+                            <th>Frequency</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medicationsTableBody">
+                        <tr>
+                            <td colspan="4" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Lab Tests Tab -->
+        <div id="labTestsTab" class="glass-card hidden">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">My Lab Tests</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Test Name</th>
+                            <th>Requested By</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                            <th>Results</th>
+                        </tr>
+                    </thead>
+                    <tbody id="labTestsTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Bills Tab -->
+        <div id="billsTab" class="glass-card hidden">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">My Bills</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bill Type</th>
+                            <th>Amount</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billsTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Appointment Modal -->
+    <div id="appointmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Book Appointment</h2>
+                <button class="close-btn" onclick="closeModal('appointmentModal')">&times;</button>
+            </div>
+            <form id="appointmentForm">
+                <div class="input-group">
+                    <label>Select Doctor</label>
+                    <select id="doctorSelect" class="input-field" required>
+                        <option value="">Choose a doctor</option>
+                    </select>
+                </div>
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label>Date</label>
+                        <input type="date" id="appointmentDate" class="input-field" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Time</label>
+                        <input type="time" id="appointmentTime" class="input-field" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Description</label>
+                    <textarea id="appointmentDesc" class="input-field" rows="3"
+                        placeholder="Describe your symptoms or reason for visit"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;">Book Appointment</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/patient.js"></script>
+</body>
+
+</html>

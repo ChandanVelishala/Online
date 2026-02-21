@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Signup - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Patient Registration</h1>
+            <p>Create your patient account</p>
+        </div>
+
+        <div class="glass-card" style="max-width: 700px; margin: 2rem auto; animation: fadeInDown 0.8s ease;">
+            <div id="alert-container"></div>
+
+            <form id="signupForm">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" class="input-field" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" class="input-field" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="input-field" required>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" class="input-field" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" class="input-field" min="1" max="150" required>
+                    </div>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" class="input-field" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="phone">Phone</label>
+                        <input type="tel" id="phone" class="input-field" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="address">Address</label>
+                    <textarea id="address" class="input-field" rows="3"
+                        placeholder="Enter your full address"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-secondary" style="width: 100%;">Sign Up</button>
+            </form>
+
+            <p class="text-center mt-3" style="color: var(--text-secondary);">
+                Already have an account?
+                <a href="/patient-login.html" style="color: #f093fb; text-decoration: none; font-weight: 600;">Login</a>
+            </p>
+
+            <p class="text-center mt-2" style="color: var(--text-secondary);">
+                <a href="/index.html" style="color: var(--text-secondary); text-decoration: none;">← Back to Home</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+                email: document.getElementById('email').value,
+                name: document.getElementById('name').value,
+                age: parseInt(document.getElementById('age').value),
+                gender: document.getElementById('gender').value,
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('address').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/api/patient/auth/signup`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.role);
+                    localStorage.setItem('entityId', data.entityId);
+                    localStorage.setItem('name', data.name);
+
+                    showAlert('Registration successful! Redirecting...', 'success');
+
+                    setTimeout(() => {
+                        window.location.href = '/patient-dashboard.html';
+                    }, 1000);
+                } else {
+                    let msg = 'Registration failed.';
+                    try {
+                        const text = await response.text();
+                        if (text) msg = text;
+                    } catch(_) {}
+                    showAlert(msg, 'error');
+                }
+            } catch (error) {
+                showAlert('Connection error. Please try again.', 'error');
+            }
+        });
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>

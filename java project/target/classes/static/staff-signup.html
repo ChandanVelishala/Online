@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Signup - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Staff Registration</h1>
+            <p>Join our healthcare team</p>
+        </div>
+
+        <div class="glass-card" style="max-width: 600px; margin: 2rem auto; animation: fadeInDown 0.8s ease;">
+            <div id="alert-container"></div>
+
+            <form id="signupForm">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" class="input-field" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" class="input-field" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="input-field" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="role">Role</label>
+                    <select id="role" class="input-field" required>
+                        <option value="">Select Role</option>
+                        <option value="ADMIN">Administrator</option>
+                        <option value="DOCTOR">Doctor</option>
+                        <option value="LAB_STAFF">Lab Staff</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" class="input-field" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="phone">Phone</label>
+                        <input type="tel" id="phone" class="input-field" required>
+                    </div>
+                </div>
+
+                <div class="input-group" id="specializationGroup" style="display: none;">
+                    <label for="specialization">Specialization</label>
+                    <input type="text" id="specialization" class="input-field"
+                        placeholder="e.g., Cardiology, Neurology">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign Up</button>
+            </form>
+
+            <p class="text-center mt-3" style="color: var(--text-secondary);">
+                Already have an account?
+                <a href="/staff-login.html" style="color: #667eea; text-decoration: none; font-weight: 600;">Login</a>
+            </p>
+
+            <p class="text-center mt-2" style="color: var(--text-secondary);">
+                <a href="/index.html" style="color: var(--text-secondary); text-decoration: none;">← Back to Home</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        document.getElementById('role').addEventListener('change', (e) => {
+            const specializationGroup = document.getElementById('specializationGroup');
+            if (e.target.value === 'DOCTOR') {
+                specializationGroup.style.display = 'block';
+                document.getElementById('specialization').required = true;
+            } else {
+                specializationGroup.style.display = 'none';
+                document.getElementById('specialization').required = false;
+            }
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+                email: document.getElementById('email').value,
+                role: document.getElementById('role').value,
+                name: document.getElementById('name').value,
+                phone: document.getElementById('phone').value,
+                specialization: document.getElementById('specialization').value || null
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/api/staff/auth/signup`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.role);
+                    localStorage.setItem('entityId', data.entityId);
+                    localStorage.setItem('name', data.name);
+
+                    showAlert('Registration successful! Redirecting...', 'success');
+
+                    setTimeout(() => {
+                        switch (data.role) {
+                            case 'ADMIN':
+                                window.location.href = '/admin-dashboard.html';
+                                break;
+                            case 'DOCTOR':
+                                window.location.href = '/doctor-dashboard.html';
+                                break;
+                            case 'LAB_STAFF':
+                                window.location.href = '/lab-dashboard.html';
+                                break;
+                        }
+                    }, 1000);
+                } else {
+                    showAlert('Registration failed. Username may already exist.', 'error');
+                }
+            } catch (error) {
+                showAlert('Connection error. Please try again.', 'error');
+            }
+        });
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>

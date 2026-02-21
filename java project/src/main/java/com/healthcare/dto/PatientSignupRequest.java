@@ -1,0 +1,19 @@
+package com.healthcare.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class PatientSignupRequest {
+    private String username;
+    private String password;
+    private String email;
+    private String name;
+    private Integer age;
+    private String gender;
+    private String phone;
+    private String address;
+}

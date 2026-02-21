@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Login - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Patient Login</h1>
+            <p>Access your health records and appointments</p>
+        </div>
+
+        <div class="glass-card" style="max-width: 500px; margin: 2rem auto; animation: fadeInDown 0.8s ease;">
+            <div id="alert-container"></div>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" class="input-field" placeholder="Enter username" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="input-field" placeholder="Enter password" required>
+                </div>
+
+                <button type="submit" class="btn btn-secondary" style="width: 100%;">Login</button>
+            </form>
+
+            <p class="text-center mt-2" style="color: var(--text-secondary);">
+                <a href="/forgot-password.html" style="color: #f093fb; text-decoration: none; font-weight: 600;">Forgot password?</a>
+            </p>
+
+            <p class="text-center mt-3" style="color: var(--text-secondary);">
+                Don't have an account?
+                <a href="/patient-signup.html" style="color: #f093fb; text-decoration: none; font-weight: 600;">Sign
+                    Up</a>
+            </p>
+
+            <p class="text-center mt-2" style="color: var(--text-secondary);">
+                <a href="/index.html" style="color: var(--text-secondary); text-decoration: none;">← Back to Home</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch(`${API_URL}/api/patient/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.role);
+                    localStorage.setItem('entityId', data.entityId);
+                    localStorage.setItem('name', data.name);
+
+                    showAlert('Login successful! Redirecting...', 'success');
+
+                    setTimeout(() => {
+                        window.location.href = '/patient-dashboard.html';
+                    }, 1000);
+                } else {
+                    showAlert('Invalid credentials. Please try again.', 'error');
+                }
+            } catch (error) {
+                showAlert('Connection error. Please try again.', 'error');
+            }
+        });
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>

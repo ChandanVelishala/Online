@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="nav">
+            <div class="nav-brand">Doctor Portal</div>
+            <div class="nav-links">
+                <span id="welcomeText" style="color: var(--text-secondary);"></span>
+                <button onclick="logout()" class="btn btn-outline" style="padding: 0.6rem 1.5rem;">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="header">
+            <h1>Doctor Dashboard</h1>
+            <p>Manage appointments and patient care</p>
+        </div>
+
+        <div class="glass-card">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">My Appointments</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Prescription Modal -->
+    <div id="prescriptionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Prescription</h2>
+                <button class="close-btn" onclick="closeModal('prescriptionModal')">&times;</button>
+            </div>
+            <form id="prescriptionForm">
+                <input type="hidden" id="prescPatientId">
+                <div class="input-group">
+                    <label>Notes</label>
+                    <textarea id="prescNotes" class="input-field" rows="3" required></textarea>
+                </div>
+                <h3 style="margin: 1.5rem 0 1rem;">Medications</h3>
+                <div id="medicationsContainer"></div>
+                <button type="button" onclick="addMedicationField()" class="btn btn-outline mb-3" style="width: 100%;">+
+                    Add Medication</button>
+                <button type="submit" class="btn btn-success" style="width: 100%;">Save Prescription</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Request Lab Test Modal -->
+    <div id="labTestModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Request Lab Test</h2>
+                <button class="close-btn" onclick="closeModal('labTestModal')">&times;</button>
+            </div>
+            <form id="labTestForm">
+                <input type="hidden" id="labPatientId">
+                <div class="input-group">
+                    <label>Test Name</label>
+                    <input type="text" id="testName" class="input-field" placeholder="e.g., Blood Test, X-Ray" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Request Test</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/doctor.js"></script>
+</body>
+
+</html>

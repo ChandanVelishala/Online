@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Dashboard - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="nav">
+            <div class="nav-brand">Lab Portal</div>
+            <div class="nav-links">
+                <span id="welcomeText" style="color: var(--text-secondary);"></span>
+                <button onclick="logout()" class="btn btn-outline" style="padding: 0.6rem 1.5rem;">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="header">
+            <h1>Lab Dashboard</h1>
+            <p>Manage lab tests and results</p>
+        </div>
+
+        <div class="glass-card">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">Lab Test Requests</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Test Name</th>
+                            <th>Requested By</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="testsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Results Modal -->
+    <div id="resultsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Upload Test Results</h2>
+                <button class="close-btn" onclick="closeModal('resultsModal')">&times;</button>
+            </div>
+            <form id="resultsForm">
+                <input type="hidden" id="testId">
+                <div class="input-group">
+                    <label>Results</label>
+                    <textarea id="results" class="input-field" rows="5" required></textarea>
+                </div>
+                <div class="input-group">
+                    <label>Upload File (Optional)</label>
+                    <input type="file" id="resultFile" class="input-field">
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;">Upload Results</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Generate Bill Modal -->
+    <div id="billModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Generate Lab Bill</h2>
+                <button class="close-btn" onclick="closeModal('billModal')">&times;</button>
+            </div>
+            <form id="billForm">
+                <input type="hidden" id="billTestId">
+                <div class="input-group">
+                    <label>Amount ($)</label>
+                    <input type="number" id="billAmount" class="input-field" step="0.01" required>
+                </div>
+                <div class="input-group">
+                    <label>Description</label>
+                    <textarea id="billDescription" class="input-field" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-warning" style="width: 100%;">Generate Bill</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/lab.js"></script>
+</body>
+
+</html>

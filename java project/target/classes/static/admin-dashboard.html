@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Healthcare Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="nav">
+            <div class="nav-brand">Healthcare Admin</div>
+            <div class="nav-links">
+                <span id="welcomeText" style="color: var(--text-secondary);"></span>
+                <button onclick="logout()" class="btn btn-outline" style="padding: 0.6rem 1.5rem;">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="header">
+            <h1>Admin Dashboard</h1>
+            <p>Manage doctors and appointments</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-4">
+            <button onclick="showTab('doctors')" class="btn btn-primary tab-btn">Manage Doctors</button>
+            <button onclick="showTab('appointments')" class="btn btn-outline tab-btn">Appointments</button>
+        </div>
+
+        <!-- Doctors Tab -->
+        <div id="doctorsTab">
+            <div class="flex" style="justify-content: space-between; margin-bottom: 2rem;">
+                <h2 style="font-size: 1.8rem;">Doctor Management</h2>
+                <button onclick="showAddDoctorModal()" class="btn btn-success">+ Add Doctor</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Specialization</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="doctorsTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Appointments Tab -->
+        <div id="appointmentsTab" class="hidden">
+            <h2 style="font-size: 1.8rem; margin-bottom: 2rem;">Appointment Management</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Doctor</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="spinner"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Doctor Modal -->
+    <div id="addDoctorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Doctor</h2>
+                <button class="close-btn" onclick="closeModal('addDoctorModal')">&times;</button>
+            </div>
+            <form id="addDoctorForm">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label>Username</label>
+                        <input type="text" id="docUsername" class="input-field" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Email</label>
+                        <input type="email" id="docEmail" class="input-field" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="docPassword" class="input-field" required>
+                </div>
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="docName" class="input-field" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Phone</label>
+                        <input type="tel" id="docPhone" class="input-field" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Specialization</label>
+                    <input type="text" id="docSpecialization" class="input-field" required>
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;">Add Doctor</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assign Doctor Modal -->
+    <div id="assignDoctorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Assign Doctor</h2>
+                <button class="close-btn" onclick="closeModal('assignDoctorModal')">&times;</button>
+            </div>
+            <form id="assignDoctorForm">
+                <input type="hidden" id="assignAppointmentId">
+                <div class="input-group">
+                    <label>Select Doctor</label>
+                    <select id="assignDoctorSelect" class="input-field" required>
+                        <option value="">Choose a doctor</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Assign</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Generate Bill Modal -->
+    <div id="billModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Generate Bill</h2>
+                <button class="close-btn" onclick="closeModal('billModal')">&times;</button>
+            </div>
+            <form id="billForm">
+                <input type="hidden" id="billAppointmentId">
+                <div class="input-group">
+                    <label>Amount ($)</label>
+                    <input type="number" id="billAmount" class="input-field" step="0.01" required>
+                </div>
+                <div class="input-group">
+                    <label>Description</label>
+                    <textarea id="billDescription" class="input-field" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-warning" style="width: 100%;">Generate Bill</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/admin.js"></script>
+</body>
+
+</html>

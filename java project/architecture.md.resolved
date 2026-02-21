@@ -1,0 +1,701 @@
+# Healthcare Management System - Architecture
+
+## System Overview
+
+A full-stack healthcare management system with role-based access control, built using Spring Boot backend and vanilla JavaScript frontend. The system features two completely separate authentication portals: one for medical staff (Admin, Doctor, Lab Staff) and one for Patients.
+
+## High-Level Architecture
+
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        HOME[Home Page]
+        STAFF_AUTH[Staff Login/Signup]
+        PATIENT_AUTH[Patient Login/Signup]
+        ADMIN_UI[Admin Dashboard]
+        DOCTOR_UI[Doctor Dashboard]
+        LAB_UI[Lab Dashboard]
+        PATIENT_UI[Patient Dashboard]
+    end
+    
+    subgraph "API Layer"
+        STAFF_API[Staff Auth Controller]
+        PATIENT_API[Patient Auth Controller]
+        ADMIN_CTRL[Admin Controller]
+        DOCTOR_CTRL[Doctor Controller]
+        LAB_CTRL[Lab Controller]
+        PATIENT_CTRL[Patient Controller]
+    end
+    
+    subgraph "Security Layer"
+        JWT[JWT Filter]
+        SEC[Security Config]
+    end
+    
+    subgraph "Service Layer"
+        AUTH_SVC[Auth Service]
+        ADMIN_SVC[Admin Service]
+        DOCTOR_SVC[Doctor Service]
+        LAB_SVC[Lab Service]
+        PATIENT_SVC[Patient Service]
+        APPT_SVC[Appointment Service]
+        PRESC_SVC[Prescription Service]
+        BILL_SVC[Bill Service]
+        PDF_SVC[PDF Service]
+    end
+    
+    subgraph "Data Layer"
+        REPO[JPA Repositories]
+        DB[(H2 Database)]
+    end
+    
+    HOME --> STAFF_AUTH
+    HOME --> PATIENT_AUTH
+    
+    STAFF_AUTH --> ADMIN_UI
+    STAFF_AUTH --> DOCTOR_UI
+    STAFF_AUTH --> LAB_UI
+    PATIENT_AUTH --> PATIENT_UI
+    
+    ADMIN_UI --> ADMIN_CTRL
+    DOCTOR_UI --> DOCTOR_CTRL
+    LAB_UI --> LAB_CTRL
+    PATIENT_UI --> PATIENT_CTRL
+    
+    STAFF_AUTH --> STAFF_API
+    PATIENT_AUTH --> PATIENT_API
+    
+    STAFF_API --> JWT
+    PATIENT_API --> JWT
+    ADMIN_CTRL --> JWT
+    DOCTOR_CTRL --> JWT
+    LAB_CTRL --> JWT
+    PATIENT_CTRL --> JWT
+    
+    JWT --> SEC
+    
+    STAFF_API --> AUTH_SVC
+    PATIENT_API --> AUTH_SVC
+    ADMIN_CTRL --> ADMIN_SVC
+    DOCTOR_CTRL --> DOCTOR_SVC
+    LAB_CTRL --> LAB_SVC
+    PATIENT_CTRL --> PATIENT_SVC
+    
+    ADMIN_SVC --> APPT_SVC
+    ADMIN_SVC --> BILL_SVC
+    DOCTOR_SVC --> PRESC_SVC
+    DOCTOR_SVC --> APPT_SVC
+    LAB_SVC --> BILL_SVC
+    PATIENT_SVC --> APPT_SVC
+    
+    BILL_SVC --> PDF_SVC
+    
+    AUTH_SVC --> REPO
+    ADMIN_SVC --> REPO
+    DOCTOR_SVC --> REPO
+    LAB_SVC --> REPO
+    PATIENT_SVC --> REPO
+    APPT_SVC --> REPO
+    PRESC_SVC --> REPO
+    BILL_SVC --> REPO
+    
+    REPO --> DB
+```
+
+## Database Schema
+
+```mermaid
+erDiagram
+    USER ||--o| ADMIN : "is"
+    USER ||--o| DOCTOR : "is"
+    USER ||--o| LAB_STAFF : "is"
+    USER ||--o| PATIENT : "is"
+    
+    PATIENT ||--o{ APPOINTMENT : "books"
+    DOCTOR ||--o{ APPOINTMENT : "handles"
+    ADMIN ||--o{ APPOINTMENT : "assigns"
+    
+    APPOINTMENT ||--o| BILL : "generates"
+    
+    PATIENT ||--o{ PRESCRIPTION : "receives"
+    DOCTOR ||--o{ PRESCRIPTION : "creates"
+    
+    PRESCRIPTION ||--o{ MEDICATION : "contains"
+    
+    PATIENT ||--o{ LAB_TEST : "undergoes"
+    DOCTOR ||--o{ LAB_TEST : "requests"
+    LAB_STAFF ||--o{ LAB_TEST : "processes"
+    
+    LAB_TEST ||--o| BILL : "generates"
+    
+    PATIENT ||--o{ BILL : "receives"
+    
+    USER {
+        bigint id PK
+        string username UK
+        string password
+        string email
+        string role
+        string userType
+        timestamp createdAt
+    }
+    
+    ADMIN {
+        bigint id PK
+        bigint userId FK
+        string name
+        string phone
+    }
+    
+    DOCTOR {
+        bigint id PK
+        bigint userId FK
+        string name
+        string specialization
+        string phone
+    }
+    
+    LAB_STAFF {
+        bigint id PK
+        bigint userId FK
+        string name
+        string phone
+    }
+    
+    PATIENT {
+        bigint id PK
+        bigint userId FK
+        string name
+        int age
+        string gender
+        string phone
+        string address
+    }
+    
+    APPOINTMENT {
+        bigint id PK
+        bigint patientId FK
+        bigint doctorId FK
+        bigint adminId FK
+        date appointmentDate
+        time appointmentTime
+        string status
+        string description
+        timestamp createdAt
+    }
+    
+    PRESCRIPTION {
+        bigint id PK
+        bigint patientId FK
+        bigint doctorId FK
+        string notes
+        date prescriptionDate
+        timestamp createdAt
+    }
+    
+    MEDICATION {
+        bigint id PK
+        bigint prescriptionId FK
+        string name
+        string dosage
+        string frequency
+        int duration
+    }
+    
+    LAB_TEST {
+        bigint id PK
+        bigint patientId FK
+        bigint doctorId FK
+        bigint labStaffId FK
+        string testName
+        string status
+        date requestDate
+        date completedDate
+        string results
+        string resultFilePath
+    }
+    
+    BILL {
+        bigint id PK
+        bigint patientId FK
+        bigint appointmentId FK
+        bigint labTestId FK
+        string billType
+        decimal amount
+        date billDate
+        string pdfPath
+        string status
+        timestamp createdAt
+    }
+```
+
+## Authentication Flow
+
+### Staff Authentication
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant UI as Staff Login Page
+    participant API as Staff Auth Controller
+    participant Auth as Auth Service
+    participant JWT as JWT Util
+    participant DB as Database
+    
+    User->>UI: Enter credentials + select role
+    UI->>API: POST /api/staff/auth/login
+    API->>Auth: validateStaffCredentials()
+    Auth->>DB: findByUsernameAndUserType('STAFF')
+    DB-->>Auth: User data
+    Auth->>Auth: Verify password
+    Auth->>JWT: generateToken(user, role)
+    JWT-->>Auth: JWT token
+    Auth-->>API: {token, role, userId}
+    API-->>UI: {token, role}
+    UI->>UI: Store token in localStorage
+    UI->>UI: Redirect to role dashboard
+    
+    alt Admin
+        UI->>User: Show Admin Dashboard
+    else Doctor
+        UI->>User: Show Doctor Dashboard
+    else Lab Staff
+        UI->>User: Show Lab Dashboard
+    end
+```
+
+### Patient Authentication
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant UI as Patient Login Page
+    participant API as Patient Auth Controller
+    participant Auth as Auth Service
+    participant JWT as JWT Util
+    participant DB as Database
+    
+    User->>UI: Enter credentials
+    UI->>API: POST /api/patient/auth/login
+    API->>Auth: validatePatientCredentials()
+    Auth->>DB: findByUsernameAndUserType('PATIENT')
+    DB-->>Auth: User + Patient data
+    Auth->>Auth: Verify password
+    Auth->>JWT: generateToken(user, 'PATIENT')
+    JWT-->>Auth: JWT token
+    Auth-->>API: {token, patientId}
+    API-->>UI: {token, patientId}
+    UI->>UI: Store token in localStorage
+    UI->>User: Show Patient Dashboard
+```
+
+## User Workflows
+
+### Admin Workflow
+
+```mermaid
+flowchart TD
+    START([Admin Login]) --> DASH[Admin Dashboard]
+    
+    DASH --> MGR[Manage Doctors]
+    DASH --> ASSIGN[Assign Appointments]
+    DASH --> VIEW_APPTS[View All Appointments]
+    
+    MGR --> ADD_DOC[Add Doctor]
+    MGR --> EDIT_DOC[Edit Doctor]
+    MGR --> DEL_DOC[Delete Doctor]
+    
+    ASSIGN --> SELECT_PAT[Select Patient]
+    SELECT_PAT --> SELECT_DOC[Select Doctor]
+    SELECT_DOC --> SET_DATE[Set Date/Time]
+    SET_DATE --> CREATE[Create Appointment]
+    CREATE --> GEN_BILL[Generate Bill PDF]
+    GEN_BILL --> SEND[Send to Patient]
+    
+    VIEW_APPTS --> FILTER[Filter by Status/Date]
+```
+
+### Doctor Workflow
+
+```mermaid
+flowchart TD
+    START([Doctor Login]) --> DASH[Doctor Dashboard]
+    
+    DASH --> VIEW[View My Appointments]
+    
+    VIEW --> SELECT[Select Appointment]
+    SELECT --> ADD_PRESC[Add Prescription]
+    SELECT --> REQ_LAB[Request Lab Test]
+    
+    ADD_PRESC --> ADD_MED[Add Medications]
+    ADD_MED --> SAVE_PRESC[Save Prescription]
+    SAVE_PRESC --> VISIBLE[Visible to Patient]
+    
+    REQ_LAB --> FILL_TEST[Fill Test Details]
+    FILL_TEST --> SUBMIT[Submit to Lab]
+    SUBMIT --> LAB_QUEUE[Lab Queue]
+```
+
+### Lab Staff Workflow
+
+```mermaid
+flowchart TD
+    START([Lab Login]) --> DASH[Lab Dashboard]
+    
+    DASH --> VIEW_REQ[View Test Requests]
+    
+    VIEW_REQ --> SELECT[Select Test]
+    SELECT --> PROCESS[Process Test]
+    PROCESS --> UPLOAD[Upload Results]
+    UPLOAD --> GEN_BILL[Generate Lab Bill PDF]
+    GEN_BILL --> MARK[Mark Complete]
+    MARK --> SEND[Send to Patient]
+```
+
+### Patient Workflow
+
+```mermaid
+flowchart TD
+    START([Patient Login]) --> DASH[Patient Dashboard]
+    
+    DASH --> BOOK[Book Appointment]
+    DASH --> VIEW_PRESC[View Prescriptions]
+    DASH --> VIEW_MED[View Medications]
+    DASH --> VIEW_LAB[View Lab Results]
+    DASH --> VIEW_BILLS[View Bills]
+    
+    BOOK --> SELECT_DOC[Select Doctor]
+    SELECT_DOC --> SELECT_DATE[Choose Date/Time]
+    SELECT_DATE --> CONFIRM[Confirm Booking]
+    CONFIRM --> WAIT[Wait for Admin Assignment]
+    
+    VIEW_PRESC --> SEE_DETAILS[See Prescription Details]
+    SEE_DETAILS --> SEE_MEDS[See Medications]
+    
+    VIEW_LAB --> DOWNLOAD_RES[Download Results]
+    
+    VIEW_BILLS --> FILTER[Filter by Type]
+    FILTER --> APPT_BILLS[Appointment Bills]
+    FILTER --> LAB_BILLS[Lab Bills]
+    APPT_BILLS --> DOWNLOAD[Download PDF]
+    LAB_BILLS --> DOWNLOAD
+    DOWNLOAD --> PRINT[Print Option]
+```
+
+## API Endpoint Structure
+
+### Staff Authentication Endpoints
+- **POST** `/api/staff/auth/signup` - Register new staff member
+- **POST** `/api/staff/auth/login` - Staff login (Admin/Doctor/Lab)
+
+### Patient Authentication Endpoints
+- **POST** `/api/patient/auth/signup` - Register new patient
+- **POST** `/api/patient/auth/login` - Patient login
+
+### Admin Endpoints
+- **GET** `/api/admin/doctors` - Get all doctors
+- **POST** `/api/admin/doctors` - Add new doctor
+- **PUT** `/api/admin/doctors/{id}` - Update doctor
+- **DELETE** `/api/admin/doctors/{id}` - Delete doctor
+- **GET** `/api/admin/appointments` - Get all appointments
+- **POST** `/api/admin/appointments` - Assign appointment
+- **POST** `/api/admin/appointments/{id}/bill` - Generate appointment bill
+
+### Doctor Endpoints
+- **GET** `/api/doctor/appointments` - Get my appointments
+- **GET** `/api/doctor/appointments/{id}` - Get appointment details
+- **POST** `/api/doctor/prescriptions` - Add prescription
+- **POST** `/api/doctor/prescriptions/{id}/medications` - Add medication
+- **POST** `/api/doctor/lab-tests` - Request lab test
+
+### Lab Staff Endpoints
+- **GET** `/api/lab/tests` - Get pending test requests
+- **GET** `/api/lab/tests/{id}` - Get test details
+- **PUT** `/api/lab/tests/{id}/results` - Upload test results
+- **POST** `/api/lab/tests/{id}/bill` - Generate lab bill
+- **PUT** `/api/lab/tests/{id}/complete` - Mark test complete
+
+### Patient Endpoints
+- **GET** `/api/patient/profile` - Get patient profile
+- **POST** `/api/patient/appointments` - Book appointment
+- **GET** `/api/patient/appointments` - Get my appointments
+- **GET** `/api/patient/prescriptions` - Get my prescriptions
+- **GET** `/api/patient/medications` - Get all medications
+- **GET** `/api/patient/lab-tests` - Get my lab test results
+- **GET** `/api/patient/bills` - Get all bills
+- **GET** `/api/patient/bills/{id}/pdf` - Download bill PDF
+
+## Security Architecture
+
+```mermaid
+flowchart TB
+    subgraph "Request Flow"
+        REQ[HTTP Request] --> JWT_FILTER[JWT Authentication Filter]
+        JWT_FILTER --> VALIDATE{Valid Token?}
+        
+        VALIDATE -->|No| REJECT[401 Unauthorized]
+        VALIDATE -->|Yes| EXTRACT[Extract User & Role]
+        
+        EXTRACT --> AUTH_CHECK{Authorized?}
+        
+        AUTH_CHECK -->|No| FORBID[403 Forbidden]
+        AUTH_CHECK -->|Yes| CONTROLLER[Controller]
+        
+        CONTROLLER --> SERVICE[Service Layer]
+        SERVICE --> RESPONSE[Response]
+    end
+    
+    subgraph "Access Rules"
+        STAFF_RULE["/api/staff/** <br/> ADMIN, DOCTOR, LAB_STAFF only"]
+        PATIENT_RULE["/api/patient/** <br/> PATIENT only"]
+        ADMIN_RULE["/api/admin/** <br/> ADMIN only"]
+        DOCTOR_RULE["/api/doctor/** <br/> DOCTOR only"]
+        LAB_RULE["/api/lab/** <br/> LAB_STAFF only"]
+    end
+```
+
+## Technology Stack
+
+```mermaid
+graph LR
+    subgraph "Frontend"
+        HTML[HTML5]
+        CSS[CSS3 + Modern Design]
+        JS[Vanilla JavaScript]
+    end
+    
+    subgraph "Backend"
+        SB[Spring Boot 3.x]
+        SS[Spring Security]
+        JPA[Spring Data JPA]
+        JWT_LIB[JWT Library]
+    end
+    
+    subgraph "Database"
+        H2[H2 Database<br/>Development]
+        SQL[MySQL/PostgreSQL<br/>Production Ready]
+    end
+    
+    subgraph "PDF Generation"
+        ITEXT[iText Library]
+    end
+    
+    subgraph "Build Tool"
+        MVN[Maven]
+    end
+    
+    HTML --> JS
+    CSS --> JS
+    JS -->|REST API| SB
+    
+    SB --> SS
+    SB --> JPA
+    SS --> JWT_LIB
+    JPA --> H2
+    JPA -.-> SQL
+    SB --> ITEXT
+    
+    MVN --> SB
+```
+
+## Component Interaction
+
+### Appointment Booking Flow
+
+```mermaid
+sequenceDiagram
+    participant P as Patient
+    participant PC as Patient Controller
+    participant AS as Appointment Service
+    participant Admin as Admin
+    participant AC as Admin Controller
+    participant BS as Bill Service
+    participant PS as PDF Service
+    
+    P->>PC: POST /api/patient/appointments
+    PC->>AS: createAppointment(patientId, details)
+    AS->>AS: Save appointment (status: PENDING)
+    AS-->>PC: Appointment created
+    PC-->>P: Success
+    
+    Admin->>AC: GET /api/admin/appointments
+    AC->>AS: getPendingAppointments()
+    AS-->>AC: List of appointments
+    AC-->>Admin: Display appointments
+    
+    Admin->>AC: POST /api/admin/appointments/{id}/assign
+    AC->>AS: assignDoctor(appointmentId, doctorId)
+    AS->>AS: Update appointment (status: CONFIRMED)
+    AS-->>AC: Updated appointment
+    
+    AC->>BS: generateAppointmentBill(appointmentId)
+    BS->>PS: createBillPDF(billData)
+    PS-->>BS: PDF path
+    BS->>BS: Save bill record
+    BS-->>AC: Bill generated
+    AC-->>Admin: Success
+    
+    P->>PC: GET /api/patient/bills
+    PC->>BS: getBillsByPatient(patientId)
+    BS-->>PC: List of bills (with PDF paths)
+    PC-->>P: Display bills
+```
+
+### Prescription Flow
+
+```mermaid
+sequenceDiagram
+    participant D as Doctor
+    participant DC as Doctor Controller
+    participant PS as Prescription Service
+    participant MS as Medication Service
+    participant P as Patient
+    participant PC as Patient Controller
+    
+    D->>DC: GET /api/doctor/appointments
+    DC-->>D: List of appointments
+    
+    D->>DC: POST /api/doctor/prescriptions
+    DC->>PS: createPrescription(appointmentId, notes)
+    PS->>PS: Save prescription
+    PS-->>DC: Prescription created
+    
+    D->>DC: POST /api/doctor/prescriptions/{id}/medications
+    DC->>MS: addMedication(prescriptionId, medData)
+    MS->>MS: Save medication
+    MS-->>DC: Medication added
+    DC-->>D: Success
+    
+    P->>PC: GET /api/patient/prescriptions
+    PC->>PS: getPrescriptionsByPatient(patientId)
+    PS-->>PC: List of prescriptions (with medications)
+    PC-->>P: Display prescriptions & medications
+```
+
+### Lab Test Flow
+
+```mermaid
+sequenceDiagram
+    participant D as Doctor
+    participant DC as Doctor Controller
+    participant LS as Lab Service
+    participant Lab as Lab Staff
+    participant LC as Lab Controller
+    participant BS as Bill Service
+    participant PS as PDF Service
+    participant P as Patient
+    participant PC as Patient Controller
+    
+    D->>DC: POST /api/doctor/lab-tests
+    DC->>LS: requestLabTest(patientId, testName)
+    LS->>LS: Save test (status: PENDING)
+    LS-->>DC: Test request created
+    DC-->>D: Success
+    
+    Lab->>LC: GET /api/lab/tests
+    LC->>LS: getPendingTests()
+    LS-->>LC: List of pending tests
+    LC-->>Lab: Display tests
+    
+    Lab->>LC: PUT /api/lab/tests/{id}/results
+    LC->>LS: uploadResults(testId, results, file)
+    LS->>LS: Update test (status: COMPLETED)
+    LS-->>LC: Results uploaded
+    
+    Lab->>LC: POST /api/lab/tests/{id}/bill
+    LC->>BS: generateLabBill(testId)
+    BS->>PS: createBillPDF(billData)
+    PS-->>BS: PDF path
+    BS->>BS: Save bill record
+    BS-->>LC: Bill generated
+    LC-->>Lab: Success
+    
+    P->>PC: GET /api/patient/lab-tests
+    PC->>LS: getLabTestsByPatient(patientId)
+    LS-->>PC: List of lab tests with results
+    PC-->>P: Display results
+    
+    P->>PC: GET /api/patient/bills
+    PC->>BS: getBillsByPatient(patientId)
+    BS-->>PC: All bills (appointment + lab)
+    PC-->>P: Display bills with download option
+```
+
+## Deployment Architecture
+
+```mermaid
+graph TB
+    subgraph "Production Environment"
+        LB[Load Balancer]
+        
+        subgraph "Application Servers"
+            APP1[Spring Boot App 1]
+            APP2[Spring Boot App 2]
+        end
+        
+        subgraph "Database"
+            DB[(MySQL/PostgreSQL)]
+            DB_BACKUP[(Backup DB)]
+        end
+        
+        subgraph "File Storage"
+            FS[PDF Storage]
+            RS[Results Storage]
+        end
+        
+        LB --> APP1
+        LB --> APP2
+        
+        APP1 --> DB
+        APP2 --> DB
+        
+        APP1 --> FS
+        APP2 --> FS
+        APP1 --> RS
+        APP2 --> RS
+        
+        DB -.Replication.-> DB_BACKUP
+    end
+    
+    CLIENT[Clients] --> LB
+```
+
+## Key Design Decisions
+
+### 1. Separate Authentication Portals
+- **Staff Portal**: `/api/staff/**` for Admin, Doctor, Lab Staff
+- **Patient Portal**: `/api/patient/**` exclusively for patients
+- **Benefit**: Clear separation of concerns, enhanced security, better UX
+
+### 2. JWT-Based Authentication
+- Stateless authentication
+- Token includes user role for authorization
+- Tokens stored in localStorage on client side
+- **Benefit**: Scalable, works well with REST APIs
+
+### 3. Role-Based Access Control (RBAC)
+- Four distinct roles: ADMIN, DOCTOR, LAB_STAFF, PATIENT
+- Each role has specific permissions
+- Enforced at both API and UI levels
+- **Benefit**: Fine-grained access control, security
+
+### 4. PDF Generation with iText
+- Server-side PDF generation for bills
+- PDFs stored in file system with references in database
+- **Benefit**: Professional bill formatting, printable documents
+
+### 5. H2 for Development, Production-Ready for MySQL/PostgreSQL
+- H2 embedded database for easy development
+- JPA abstractions allow easy migration to production databases
+- **Benefit**: Quick setup, production-ready
+
+### 6. Monolithic Architecture
+- Single Spring Boot application
+- All services in one deployable unit
+- **Benefit**: Simpler deployment, easier development for initial version
+- **Future**: Can be refactored to microservices if needed
+
+---
+
+**Architecture Version**: 1.0  
+**Last Updated**: 2026-01-23
